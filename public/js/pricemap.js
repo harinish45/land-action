@@ -4,13 +4,19 @@
 
   let currentParcel = null;
   let parcelsList = [];
+  let initialized = false;
 
   async function initPriceMap() {
+    if (initialized) {
+      renderPriceMap();
+      return;
+    }
+    initialized = true;
     try {
       const resp = await fetch('/data/tn_registers.json');
       const data = await resp.json();
       parcelsList = data.sample_parcels || [];
-      if (parcelsList.length > 0) {
+      if (parcelsList.length > 0 && !currentParcel) {
         currentParcel = parcelsList[0];
       }
       setupControls();
@@ -26,18 +32,26 @@
       select.innerHTML = parcelsList.map(p => 
         `<option value="${p.survey_number}">${p.survey_number} - ${p.village}, ${p.taluk} (₹${p.guideline_value.current_rate_sqft}/sqft)</option>`
       ).join('');
+      if (currentParcel) select.value = currentParcel.survey_number;
 
-      select.addEventListener('change', (e) => {
-        const found = parcelsList.find(p => p.survey_number === e.target.value);
-        if (found) {
-          currentParcel = found;
-          renderPriceMap();
-        }
-      });
+      if (!select.dataset.bound) {
+        select.dataset.bound = '1';
+        select.addEventListener('change', (e) => {
+          const found = parcelsList.find(p => p.survey_number === e.target.value);
+          if (found) {
+            currentParcel = found;
+            renderPriceMap();
+            if (window.LandActionApp && window.LandActionApp.syncSelectedParcel) {
+              window.LandActionApp.syncSelectedParcel(found.survey_number, 'pricemap');
+            }
+          }
+        });
+      }
     }
 
     const calcBtn = document.getElementById('pricemap-calc-btn');
-    if (calcBtn) {
+    if (calcBtn && !calcBtn.dataset.bound) {
+      calcBtn.dataset.bound = '1';
       calcBtn.addEventListener('click', calculateValuation);
     }
   }
@@ -250,7 +264,7 @@
             <div class="val-item">
               <span class="val-label">Registration Fee (2%)</span>
               <span class="val-num">₹${Math.round(regFee).toLocaleString('en-IN')}</span>
-              <span class="val-sub">SRO Neelankarai SRO</span>
+              <span class="val-sub">${currentParcel.sro}</span>
             </div>
           </div>
           <div class="val-total">
@@ -264,6 +278,7 @@
 
   window.LandActionPriceMap = {
     init: initPriceMap,
+    refresh: () => renderPriceMap(),
     setParcel: (surveyNo) => {
       const p = parcelsList.find(x => x.survey_number === surveyNo);
       if (p) {

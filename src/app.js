@@ -40,6 +40,11 @@ export function createApp() {
   // Unknown API paths must 404 as JSON, never fall through to the SPA.
   app.use('/api', apiNotFound);
 
+  // Missing static assets under /css, /js, /data must 404 rather than returning HTML.
+  app.use(['/css', '/js', '/data'], (_req, res) => {
+    res.status(404).json({ status: 'error', message: 'Static asset not found' });
+  });
+
   // SPA fallback
   app.get('*', (_req, res) => {
     res.sendFile(path.join(PUBLIC_DIR, 'index.html'));

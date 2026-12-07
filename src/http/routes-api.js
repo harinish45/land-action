@@ -206,9 +206,14 @@ apiRouter.post('/tools/:toolId', (req, res) => {
 
 // Full Due Diligence Verify My Land report (33+ checks)
 apiRouter.post('/verify', (req, res) => {
+  const body = req.body || {};
+  const survey = body.survey_no || body.query;
+  const query = body.district && body.taluk && survey
+    ? `${body.district}|${body.taluk}|${survey}`
+    : survey;
   const report = buildVerifyReport({
-    query: req.body.survey_no || req.body.query,
-    seller: req.body.seller_name
+    query,
+    seller: body.seller_name
   });
   res.json({ ok: true, report });
 });

@@ -14,19 +14,29 @@
     ];
     inputs.forEach(id => {
       const el = document.getElementById(id);
-      if (el) {
+      if (el && !el.dataset.bound) {
+        el.dataset.bound = '1';
         el.addEventListener('input', calculateScope);
         el.addEventListener('change', calculateScope);
       }
     });
 
     const resetBtn = document.getElementById('bs-reset-btn');
-    if (resetBtn) {
+    if (resetBtn && !resetBtn.dataset.bound) {
+      resetBtn.dataset.bound = '1';
       resetBtn.addEventListener('click', () => {
         const areaEl = document.getElementById('bs-plot-area');
         if (areaEl) areaEl.value = '4800';
+        const unitEl = document.getElementById('bs-plot-unit');
+        if (unitEl) unitEl.value = 'sqft';
         const roadEl = document.getElementById('bs-road-width');
-        if (roadEl) roadEl.value = '12';
+        if (roadEl) roadEl.value = '12.0';
+        const bldgEl = document.getElementById('bs-building-type');
+        if (bldgEl) bldgEl.value = 'residential';
+        const frontEl = document.getElementById('bs-plot-frontage');
+        if (frontEl) frontEl.value = '15';
+        const premEl = document.getElementById('bs-premium-fsi');
+        if (premEl) premEl.checked = true;
         calculateScope();
       });
     }
@@ -148,6 +158,7 @@
       twoWheelers,
       osrRequired,
       osrAreaSqft,
+      maxCoverage,
       buildingType
     });
   }
@@ -176,7 +187,7 @@
         <div class="scope-metric-card">
           <div class="metric-label">Ground Coverage</div>
           <div class="metric-val font-mono">${data.footprintSqft.toLocaleString('en-IN')} <span class="metric-unit">sq.ft</span></div>
-          <div class="metric-sub">Max 70% of plot footprint</div>
+          <div class="metric-sub">Max ${Math.round((data.maxCoverage || 0.70) * 100)}% of plot footprint</div>
         </div>
       </div>
 

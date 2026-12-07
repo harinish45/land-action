@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "https://land-action.vercel.app",
+      "url": "https://land-action-seven.vercel.app",
       "description": "Production Server"
     }
   ],

@@ -42,21 +42,36 @@
     }
   ];
 
+  let initialized = false;
+
   function initTracker() {
     renderTrackedList();
     renderAlertFeed();
-    setupEventListeners();
+    if (!initialized) {
+      initialized = true;
+      setupEventListeners();
+    }
   }
 
   function setupEventListeners() {
     const addBtn = document.getElementById('tracker-add-btn');
-    if (addBtn) {
+    if (addBtn && !addBtn.dataset.bound) {
+      addBtn.dataset.bound = '1';
       addBtn.addEventListener('click', addTrackedParcel);
     }
 
     const simBtn = document.getElementById('tracker-simulate-btn');
-    if (simBtn) {
+    if (simBtn && !simBtn.dataset.bound) {
+      simBtn.dataset.bound = '1';
       simBtn.addEventListener('click', simulateAlert);
+    }
+
+    const surveyInput = document.getElementById('trk-input-survey');
+    if (surveyInput && !surveyInput.dataset.bound) {
+      surveyInput.dataset.bound = '1';
+      surveyInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') addTrackedParcel();
+      });
     }
   }
 
@@ -105,7 +120,7 @@
     const channel = document.getElementById('trk-input-channel')?.value?.trim() || 'WhatsApp';
 
     if (!sNo) {
-      alert('Please enter a Survey Number');
+      showToast('Please enter a Survey Number (e.g. 112/5)', 'warning');
       return;
     }
 
@@ -179,6 +194,7 @@
 
   window.LandActionTracker = {
     init: initTracker,
+    refresh: () => { renderTrackedList(); renderAlertFeed(); },
     remove: (idx) => {
       trackedList.splice(idx, 1);
       renderTrackedList();

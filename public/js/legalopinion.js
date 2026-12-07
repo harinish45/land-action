@@ -3,13 +3,20 @@
   'use strict';
 
   let sampleData = null;
+  let initialized = false;
+  let activeSurvey = '112/5';
 
   async function initLegalOpinion() {
+    if (initialized) {
+      renderOpinion(activeSurvey);
+      return;
+    }
+    initialized = true;
     try {
       const resp = await fetch('/data/tn_registers.json');
       sampleData = await resp.json();
       setupOpinionSelector();
-      renderOpinion("112/5");
+      renderOpinion(activeSurvey);
     } catch (e) {
       console.error('Failed to init LegalOpinion', e);
     }
@@ -22,13 +29,19 @@
     sel.innerHTML = sampleData.sample_parcels.map(p => `
       <option value="${p.survey_number}">Survey No. ${p.survey_number} - ${p.village}, ${p.taluk}</option>
     `).join('');
+    sel.value = activeSurvey;
 
-    sel.addEventListener('change', (e) => {
-      renderOpinion(e.target.value);
-    });
+    if (!sel.dataset.bound) {
+      sel.dataset.bound = '1';
+      sel.addEventListener('change', (e) => {
+        activeSurvey = e.target.value;
+        renderOpinion(activeSurvey);
+      });
+    }
 
     const printBtn = document.getElementById('legal-print-btn');
-    if (printBtn) {
+    if (printBtn && !printBtn.dataset.bound) {
+      printBtn.dataset.bound = '1';
       printBtn.addEventListener('click', () => {
         window.print();
       });
@@ -42,7 +55,17 @@
     const container = document.getElementById('legal-opinion-content');
     if (!container) return;
 
-    const timeline = parcel.encumbrance_timeline || [];
+    const txs = parcel.actual_market_data?.transactions || [];
+    const todayStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    const dynamicTimelineHtml = txs.map(t => `
+            <div class="lt-item completed">
+              <div class="lt-marker">${t.year}</div>
+              <div class="lt-card">
+                <div class="lt-title">${t.type} (${t.doc_no})</div>
+                <div class="lt-desc">Registered on ${t.date} at ${parcel.sro} between ${t.seller} and ${t.buyer}${t.consideration > 0 ? ` for ₹${(t.consideration / 100000).toFixed(2)} Lakhs` : ''}.</div>
+                <div class="lt-badge status-good">SRO Book 1 Verified ✓</div>
+              </div>
+            </div>`).join('');
 
     container.innerHTML = `
       <!-- Certificate Header -->
@@ -54,7 +77,7 @@
           <div class="legal-subtitle">Comprehensive 50-Year Title Trace & Marketability Certification</div>
           <div class="legal-meta-strip">
             <span><strong>Reference:</strong> LA-LEG-2026-${parcel.survey_number.replace('/', '-')}</span>
-            <span><strong>Date of Scrutiny:</strong> 13-Oct-2026</span>
+            <span><strong>Date of Scrutiny:</strong> ${todayStr}</span>
             <span><strong>Jurisdiction:</strong> Madras High Court / ${parcel.sro}</span>
           </div>
         </div>
@@ -109,23 +132,7 @@
               </div>
             </div>
 
-            <div class="lt-item completed">
-              <div class="lt-marker">2016</div>
-              <div class="lt-card">
-                <div class="lt-title">Registered Equitable Mortgage (Doc 977/2016)</div>
-                <div class="lt-desc">Loan of ₹4.50 Cr availed against title deeds from State Bank of India, SME Branch. Title documents deposited under Section 58(f) of Transfer of Property Act.</div>
-                <div class="lt-badge status-info">Mortgage Created</div>
-              </div>
-            </div>
-
-            <div class="lt-item completed">
-              <div class="lt-marker">2021</div>
-              <div class="lt-card">
-                <div class="lt-title">Deed of Receipt / Discharge of Mortgage (Doc 2310/2021)</div>
-                <div class="lt-desc">Loan fully cleared and No Objection Certificate (NOC) issued by State Bank of India. Formal receipt registered canceling the charge over the property.</div>
-                <div class="lt-badge status-good">Charge Discharged ✓</div>
-              </div>
-            </div>
+            ${dynamicTimelineHtml}
 
             <div class="lt-item current">
               <div class="lt-marker">2026</div>
@@ -140,7 +147,7 @@
 
         <!-- 8-Point Statutory Verification Matrix -->
         <div class="legal-section">
-          <h4 class="legal-sec-title">STATUTORY STATUTORY COMPLIANCE CHECKLIST</h4>
+          <h4 class="legal-sec-title">STATUTORY COMPLIANCE CHECKLIST</h4>
           <div class="legal-checks-grid">
             <div class="l-check pass">
               <span class="l-icon">✓</span>
@@ -209,6 +216,7 @@
 
   window.LandActionLegalOpinion = {
     init: initLegalOpinion,
+    refresh: () => renderOpinion(activeSurvey),
     renderOpinion: renderOpinion
   };
 })();

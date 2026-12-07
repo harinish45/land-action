@@ -37,6 +37,15 @@
   ];
 
   let mcpToolsList = fallbackTools;
+  let initialized = false;
+
+  function sampleArgsForTool(name) {
+    if (name === 'stamp_duty') return { property_value: 5000000, deed_type: 'sale_deed' };
+    if (name === 'unit_convert') return { value: 1, from_unit: 'ground', to_unit: 'sqft' };
+    if (name === 'build_scope' || name === 'landaction_calculate_building_scope') return { plot_area_sqft: 4800, road_width_m: 12 };
+    if (name.startsWith('mini_')) return { survey_no: '112/5', property_value: 5000000 };
+    return { survey_no: '112/5', village: 'Karapakkam' };
+  }
 
   // Live tools/list from the server (33 core + 123 minis = 156)
   async function fetchLiveTools() {
@@ -52,7 +61,7 @@
         mcpToolsList = tools.map(t => ({
           name: t.name,
           desc: t.description || '',
-          sampleArgs: t.name.startsWith('mini_') ? { survey_no: '112/5' } : { survey_no: '112/5', village: 'Karapakkam' }
+          sampleArgs: sampleArgsForTool(t.name)
         }));
         return true;
       }
@@ -61,12 +70,23 @@
   }
 
   async function initMcpTester() {
+    if (initialized) return;
+    initialized = true;
     await fetchLiveTools();
     setupToolSelector();
     setupConfigTabs();
     setupExecuteBtn();
+    updateEndpointDisplays();
     const badge = document.getElementById('mcp-latency-badge');
     if (badge) badge.textContent = `${mcpToolsList.length} Tools Live (HTTP & Stdio)`;
+  }
+
+  function updateEndpointDisplays() {
+    const origin = window.location.origin || 'http://localhost:3000';
+    const httpEl = document.getElementById('mcp-http-url');
+    const sseEl = document.getElementById('mcp-sse-url');
+    if (httpEl) httpEl.textContent = `${origin}/mcp`;
+    if (sseEl) sseEl.textContent = `${origin}/mcp/sse`;
   }
 
   function setupToolSelector() {
@@ -75,15 +95,18 @@
 
     sel.innerHTML = mcpToolsList.map(t => `<option value="${t.name}">${t.name} - ${t.desc}</option>`).join('');
 
-    sel.addEventListener('change', (e) => {
-      const tool = mcpToolsList.find(t => t.name === e.target.value);
-      if (tool) {
-        const argsInput = document.getElementById('mcp-args-input');
-        if (argsInput) {
-          argsInput.value = JSON.stringify(tool.sampleArgs, null, 2);
+    if (!sel.dataset.bound) {
+      sel.dataset.bound = '1';
+      sel.addEventListener('change', (e) => {
+        const tool = mcpToolsList.find(t => t.name === e.target.value);
+        if (tool) {
+          const argsInput = document.getElementById('mcp-args-input');
+          if (argsInput) {
+            argsInput.value = JSON.stringify(tool.sampleArgs, null, 2);
+          }
         }
-      }
-    });
+      });
+    }
 
     // Init first tool arguments
     const argsInput = document.getElementById('mcp-args-input');
@@ -94,7 +117,8 @@
 
   function setupExecuteBtn() {
     const btn = document.getElementById('mcp-execute-btn');
-    if (!btn) return;
+    if (!btn || btn.dataset.bound) return;
+    btn.dataset.bound = '1';
 
     btn.addEventListener('click', async () => {
       const toolName = document.getElementById('mcp-tool-select')?.value;
@@ -157,6 +181,8 @@
   function setupConfigTabs() {
     const tabs = document.querySelectorAll('.mcp-client-tab');
     tabs.forEach(tab => {
+      if (tab.dataset.bound) return;
+      tab.dataset.bound = '1';
       tab.addEventListener('click', () => {
         tabs.forEach(t => t.classList.remove('active'));
         tab.classList.add('active');
@@ -179,7 +205,7 @@
         "mcpServers": {
           "landaction": {
             "command": "node",
-            "args": ["c:/Documents/Projects/LAND ACTION/mcp-server.js"]
+            "args": ["./mcp-server.js"]
           }
         }
       }, null, 2);
@@ -192,7 +218,7 @@
         }
       }, null, 2);
     } else if (client === 'claudecode') {
-      snippetEl.textContent = `claude mcp add landaction node "c:/Documents/Projects/LAND ACTION/mcp-server.js"`;
+      snippetEl.textContent = `claude mcp add landaction --transport http ${host}/mcp`;
     } else if (client === 'curl') {
       snippetEl.textContent = `curl -X POST ${host}/mcp \\
   -H "Content-Type: application/json" \\
@@ -201,6 +227,7 @@
   }
 
   window.LandActionMcpTester = {
-    init: initMcpTester
+    init: initMcpTester,
+    refresh: updateEndpointDisplays
   };
 })();

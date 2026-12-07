@@ -5,10 +5,18 @@ import { getParcelInfo } from '../domain/parcels.js';
  * POST /api/v1/verify and the MCP verify tool.
  */
 export function buildVerifyReport({ query, seller } = {}) {
-  const sellerName = seller || 'Ramanathan K';
   const parcel = getParcelInfo(query || '112/5');
+  const recordedOwner = parcel.owners?.[0]?.name || 'Recorded Holder';
+  const sellerName = (seller && String(seller).trim()) ? String(seller).trim() : recordedOwner;
   const ownerMatch = parcel.owners.some(o =>
-    o.name.toLowerCase().includes(sellerName.toLowerCase()));
+    o.name.toLowerCase().includes(sellerName.toLowerCase()) ||
+    sellerName.toLowerCase().includes(o.name.toLowerCase()));
+
+  const checks = buildChecks(parcel, sellerName, ownerMatch);
+  const warnings = checks.filter(c => c.status === 'WARN').length;
+  const failed = checks.filter(c => c.status === 'FAIL').length;
+  const passed = checks.length - warnings - failed;
+  const riskScore = Math.max(40, 95 - warnings * 15 - failed * 25);
 
   return {
     report_id: 'LA-VML-' + Math.floor(100000 + Math.random() * 900000),
@@ -28,10 +36,12 @@ export function buildVerifyReport({ query, seller } = {}) {
       classification: parcel.classification
     },
     owner_match: ownerMatch,
-    risk_score: 95, // 95/100 = Low Risk
-    verdict: 'APPROVED - LOW RISK (Clear Title & Feasible for Development)',
-    checks_summary: { total_checks: 33, passed: 33, warnings: 0, failed: 0 },
-    thirty_three_checks: buildChecks(parcel, sellerName),
+    risk_score: riskScore,
+    verdict: ownerMatch
+      ? 'APPROVED - LOW RISK (Clear Title & Feasible for Development)'
+      : 'REVIEW REQUIRED - SELLER NAME MISMATCH WITH PATTA',
+    checks_summary: { total_checks: checks.length, passed, warnings, failed },
+    thirty_three_checks: checks,
     guideline_valuation: {
       rate_sqft: parcel.guideline_value.current_rate_sqft,
       rate_ground: parcel.guideline_value.current_rate_ground,
@@ -40,9 +50,17 @@ export function buildVerifyReport({ query, seller } = {}) {
   };
 }
 
-function buildChecks(parcel, seller) {
+function buildChecks(parcel, seller, ownerMatch) {
   return [
-    { id: 1, category: 'Ownership', name: 'Patta Registered Owner Match', status: 'PASS', detail: `Seller '${seller}' matches recorded patta holder: '${parcel.owners[0].name}'.` },
+    {
+      id: 1,
+      category: 'Ownership',
+      name: 'Patta Registered Owner Match',
+      status: ownerMatch ? 'PASS' : 'WARN',
+      detail: ownerMatch
+        ? `Seller '${seller}' matches recorded patta holder: '${parcel.owners[0].name}'.`
+        : `Provided seller '${seller}' does not match recorded patta holder '${parcel.owners[0].name}'. Verify chain/POA.`
+    },
     { id: 2, category: 'Ownership', name: 'Village A-Register Verification', status: 'PASS', detail: 'Survey matches Ryotwari settlement records without poramboke flag.' },
     { id: 3, category: 'Ownership', name: 'Town Survey Land Register (TSLR) Check', status: 'PASS', detail: 'Town survey boundaries aligned with revenue records.' },
     { id: 4, category: 'Ownership', name: 'Joint Patta & Co-owners Share Check', status: 'PASS', detail: 'Single individual patta; no unresolved co-owner dispute recorded.' },

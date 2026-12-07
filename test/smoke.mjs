@@ -68,6 +68,16 @@ console.log('— REST API —');
   check('POST /api/v1/verify 33 checks', r.status === 200 && rep.thirty_three_checks.length === 33 && rep.checks_summary.total_checks === 33);
 }
 {
+  const r = await call('POST', '/api/v1/verify', { survey_no: '163/2', district: 'Chennai', taluk: 'Sholinganallur' });
+  const rep = r.data?.report;
+  check('POST /api/v1/verify auto-matches owner when seller omitted', r.status === 200 && rep.owner_match === true && rep.target.survey_number === '163/2');
+}
+{
+  const r = await call('POST', '/api/v1/verify', { survey_no: '112/5', seller_name: 'Other Person' });
+  const rep = r.data?.report;
+  check('POST /api/v1/verify flags mismatched seller', r.status === 200 && rep.owner_match === false && rep.checks_summary.warnings === 1);
+}
+{
   const r = await call('POST', '/api/v1/chat', { message: 'what is the stamp duty' });
   check('POST /api/v1/chat', r.status === 200 && r.data.reply && Array.isArray(r.data.citations) && r.data.citations.length > 0);
 }
@@ -213,6 +223,22 @@ console.log('— Error handling & infra —');
   const res = await fetch(B + '/');
   const html = await res.text();
   check('SPA index.html served', res.status === 200 && html.includes('<!DOCTYPE html'));
+}
+{
+  const res = await fetch(B + '/css/style.css');
+  check('static CSS served', res.status === 200 && (await res.text()).includes('--brand-500'));
+}
+{
+  const res = await fetch(B + '/js/spatial-3d.js');
+  check('3D spatial JS served', res.status === 200 && (await res.text()).includes('LandActionSpatial3D'));
+}
+{
+  const res = await fetch(B + '/css/does-not-exist.css');
+  check('missing static CSS -> 404 (not SPA)', res.status === 404);
+}
+{
+  const r = await call('GET', '/mcp');
+  check('GET /mcp returns server metadata', r.status === 200 && r.data?.total_tools > 0);
 }
 {
   const res = await fetch(B + '/mcp/sse');

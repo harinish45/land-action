@@ -107,9 +107,9 @@ window.MinisEngine = {
             <div class="mini-icon">${kindIcon[t.kind] || '⚡'}</div>
             <span class="free-pill">Free</span>
           </div>
-          <h4 style="font-size: 1.05rem; margin-bottom: 6px;">${t.name}</h4>
-          <p style="font-size: 0.8rem; color: #94a3b8; line-height: 1.4; margin-bottom: 12px;">${t.description}</p>
-          <span class="badge badge-xs badge-info">${t.category}</span>
+          <h4 style="font-size: 1.05rem; margin-bottom: 6px;">${this.esc(t.name)}</h4>
+          <p style="font-size: 0.8rem; color: #94a3b8; line-height: 1.4; margin-bottom: 12px;">${this.esc(t.description)}</p>
+          <span class="badge badge-xs badge-info">${this.esc(t.category)}</span>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px solid rgba(255,255,255,0.06);">
           <small style="color:#64748b; font-size: 0.75rem;">0 credits</small>
@@ -119,7 +119,7 @@ window.MinisEngine = {
     `).join('') : `
       <div style="grid-column:1/-1; text-align:center; padding:48px 16px; color:#94a3b8;">
         <div style="font-size:2rem; margin-bottom:8px;">🔎</div>
-        <strong>No minis match "${searchQuery || category}"</strong>
+        <strong>No minis match "${this.esc(searchQuery || category)}"</strong>
         <p style="font-size:0.85rem; margin-top:6px;">Try another keyword — all 123 tools are free to run.</p>
       </div>`;
   },
@@ -165,6 +165,10 @@ window.MinisEngine = {
     runner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
     document.getElementById('mini-run-btn').addEventListener('click', () => this.runMini(slug));
+    ['mini-run-query', 'mini-run-value'].forEach(id => {
+      const inp = document.getElementById(id);
+      if (inp) inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.runMini(slug); });
+    });
   },
 
   closeRunner() {

@@ -34,18 +34,40 @@ function nextVal(seed) { return (seed * 1103515245 + 12345) | 0; }
 
 export function getParcelInfo(query) {
   const raw = String(query || '').trim();
-  const q = raw.toLowerCase();
-  const matched = tnData.sample_parcels.find(p =>
-    p.survey_number.toLowerCase().includes(q) ||
-    p.village.toLowerCase().includes(q) ||
-    p.patta_number.toLowerCase().includes(q) ||
-    p.ulpin.toLowerCase().includes(q) ||
-    p.owners.some(o => o.name.toLowerCase().includes(q))
-  );
-  if (matched) return matched;
+  if (!raw) return tnData.sample_parcels[0];
+
+  const parts = raw.split('|').map(s => s.trim()).filter(Boolean);
+  const searchToken = (parts.length >= 2 ? parts[parts.length - 1] : raw).toLowerCase();
+
+  // Exact match on survey_number, patta_number, ulpin, or village first
+  const exact = tnData.sample_parcels.find(p => {
+    const tokenMatch =
+      p.survey_number.toLowerCase() === searchToken ||
+      p.patta_number.toLowerCase() === searchToken ||
+      p.ulpin.toLowerCase() === searchToken ||
+      p.village.toLowerCase() === searchToken;
+    if (!tokenMatch) return false;
+    if (parts.length >= 3) {
+      return p.district.toLowerCase() === parts[0].toLowerCase();
+    }
+    return true;
+  });
+  if (exact) return exact;
+
+  // Substring match for freeform search queries
+  if (parts.length <= 1) {
+    const q = raw.toLowerCase();
+    const matched = tnData.sample_parcels.find(p =>
+      p.survey_number.toLowerCase().includes(q) ||
+      p.village.toLowerCase().includes(q) ||
+      p.patta_number.toLowerCase().includes(q) ||
+      p.ulpin.toLowerCase().includes(q) ||
+      p.owners.some(o => o.name.toLowerCase().includes(q))
+    );
+    if (matched) return matched;
+  }
 
   let district = 'Chennai', taluk = 'Sholinganallur', village = 'Karapakkam', surveyNumber = raw;
-  const parts = raw.split('|').map(s => s.trim()).filter(Boolean);
   if (parts.length >= 4) {
     district = parts[0]; taluk = parts[1]; village = parts[2]; surveyNumber = parts[3];
   } else if (parts.length === 3) {
@@ -53,8 +75,6 @@ export function getParcelInfo(query) {
     village = parts[1] + ' Village';
   } else if (parts.length === 2) {
     village = parts[0]; surveyNumber = parts[1];
-  } else {
-    surveyNumber = q;
   }
   return buildParcel({ district: district, taluk: taluk, village: village, surveyNumber: surveyNumber });
 }

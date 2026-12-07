@@ -1,7 +1,23 @@
 import { Router } from 'express';
-import { handleMcpRequest } from '../mcp/mcp-core.js';
+import { handleMcpRequest, mcpToolsList } from '../mcp/mcp-core.js';
+import { SERVER_INFO } from '../config.js';
 
 export const mcpRouter = Router();
+
+// GET /mcp — discovery metadata for browsers/clients
+mcpRouter.get('/mcp', (req, res) => {
+  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
+  const host = req.headers.host || `localhost:${process.env.PORT || 3000}`;
+  res.json({
+    status: 'ok',
+    server: SERVER_INFO,
+    transports: {
+      http_jsonrpc: `${proto}://${host}/mcp`,
+      sse: `${proto}://${host}/mcp/sse`
+    },
+    total_tools: mcpToolsList.length
+  });
+});
 
 // HTTP JSON-RPC 2.0 transport
 mcpRouter.post('/mcp', (req, res) => {
@@ -17,7 +33,7 @@ mcpRouter.get('/mcp/sse', (req, res) => {
   res.setHeader('Connection', 'keep-alive');
   if (res.flushHeaders) res.flushHeaders();
 
-  const proto = req.headers['x-forwarded-proto'] || 'http';
+  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
   const host = req.headers.host || `localhost:${process.env.PORT || 3000}`;
   const endpointUrl = `${proto}://${host}/mcp`;
   res.write(`event: endpoint\ndata: ${endpointUrl}\n\n`);

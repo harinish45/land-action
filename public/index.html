@@ -18,7 +18,7 @@
   <header class="app-header">
     <div class="wrap header-inner">
       <div class="logo-area">
-        <a href="#sec-onemap" class="brand-logo">
+        <a href="#sec-overview" class="brand-logo nav-tab-btn" data-target="sec-overview">
           <span class="logo-icon">🛡️</span>
           <span class="logo-text">Land<span class="hl">Action</span></span>
         </a>
@@ -66,18 +66,43 @@
 
   <main class="main-content">
     
-    <!-- Hero Banner -->
+    <!-- Hero Banner + 3D Spatial Parcel Grid -->
     <section class="hero-strip wrap">
-      <div class="hero-chip">
-        <span class="chip-star">★</span> Full LandLens Parity • 100% Open & Free • Powered by Tamil Nadu Revenue & Spatial GIS
-      </div>
-      <h1 class="hero-heading">Autonomous Cadastral Intelligence & <span class="hl">Land Due Diligence</span></h1>
-      <p class="hero-desc">The open alternative to LandLens. Screen any land parcel in Tamil Nadu across 33 statutory spatial layers, 123 instant calculators, 25-year registered sales, TNCDBR 2019 building feasibility, and AI agent integration via Model Context Protocol (MCP).</p>
-      
-      <div class="hero-actions">
-        <button class="btn btn-lg btn-primary nav-tab-btn" data-target="sec-verifymyland">Verify Survey No 112/5 (33 Checks)</button>
-        <button class="btn btn-lg btn-outline nav-tab-btn" data-target="sec-onemap">Explore One Map Layers</button>
-        <button class="btn btn-lg btn-ghost nav-tab-btn" data-target="sec-mcp">Connect Claude / Cursor (MCP)</button>
+      <div class="hero-split">
+        <div class="hero-copy">
+          <div class="hero-chip">
+            <span class="chip-star">★</span> Full LandLens Parity • 100% Open &amp; Free • Powered by Tamil Nadu Revenue &amp; Spatial GIS
+          </div>
+          <h1 class="hero-heading">Autonomous Cadastral Intelligence &amp; <span class="hl">Land Due Diligence</span></h1>
+          <p class="hero-desc">The open alternative to LandLens. Screen any land parcel in Tamil Nadu across 33 statutory spatial layers, 123 instant calculators, 25-year registered sales, TNCDBR 2019 building feasibility, and AI agent integration via Model Context Protocol (MCP).</p>
+          
+          <div class="hero-actions">
+            <button class="btn btn-lg btn-primary nav-tab-btn" data-target="sec-verifymyland">Verify Survey No 112/5 (33 Checks)</button>
+            <button class="btn btn-lg btn-outline nav-tab-btn" data-target="sec-onemap">Explore One Map Layers</button>
+            <button class="btn btn-lg btn-ghost nav-tab-btn" data-target="sec-mcp">Connect Claude / Cursor (MCP)</button>
+          </div>
+        </div>
+
+        <div class="spatial-3d-card" id="spatial-3d-card">
+          <div class="s3d-toolbar">
+            <div class="s3d-title">
+              <span class="live-dot" style="color:#10b981;"></span>
+              <span>3D Cadastral Parcel Grid</span>
+            </div>
+            <div class="s3d-controls">
+              <button type="button" class="s3d-mode-btn active" data-3d-mode="price">Value</button>
+              <button type="button" class="s3d-mode-btn" data-3d-mode="zoning">Zoning</button>
+              <button type="button" class="s3d-mode-btn" data-3d-mode="safety">Safety</button>
+              <button type="button" class="s3d-reset-btn" id="spatial-3d-reset" title="Reset 3D camera">Reset</button>
+            </div>
+          </div>
+          <div class="spatial-3d-stage" id="spatial-3d-stage">
+            <canvas id="spatial-3d-canvas" aria-label="Interactive 3D Cadastral Parcel Grid"></canvas>
+            <div id="spatial-3d-tooltip" class="s3d-tooltip" style="display:none;"></div>
+            <div class="s3d-hint">Drag to orbit · Scroll to zoom · Click parcel</div>
+          </div>
+          <div id="spatial-3d-hud" class="s3d-hud"></div>
+        </div>
       </div>
     </section>
 
@@ -171,7 +196,7 @@
     </section>
 
     <!-- PRODUCT 1: ONE MAP -->
-    <section id="sec-onemap" class="app-section active">
+    <section id="sec-onemap" class="app-section">
       <div class="wrap">
         <div class="section-title-strip">
           <div>
@@ -461,18 +486,24 @@
 
         <!-- Parcel Input Card -->
         <div class="verify-input-card">
-          <div class="verify-input-grid">
+          <div class="verify-input-grid" style="grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));">
             <div class="input-col">
               <label>Survey Number / Sub-Division</label>
               <input type="text" id="verify-input-survey" value="112/5" placeholder="e.g. 112/5, 163/2">
             </div>
             <div class="input-col">
-              <label>Taluk</label>
-              <input type="text" id="verify-input-taluk" value="Sholinganallur" placeholder="e.g. Sholinganallur, Tambaram">
+              <label>District</label>
+              <input type="text" id="verify-input-district" list="tn-districts-datalist" value="Chennai" placeholder="e.g. Chennai, Chengalpattu">
+              <datalist id="tn-districts-datalist"></datalist>
             </div>
             <div class="input-col">
-              <label>District</label>
-              <input type="text" id="verify-input-district" value="Chennai" placeholder="e.g. Chennai, Chengalpattu">
+              <label>Taluk</label>
+              <input type="text" id="verify-input-taluk" list="tn-taluks-datalist" value="Sholinganallur" placeholder="e.g. Sholinganallur, Tambaram">
+              <datalist id="tn-taluks-datalist"></datalist>
+            </div>
+            <div class="input-col">
+              <label>Seller / Patta Holder (Optional)</label>
+              <input type="text" id="verify-input-seller" value="" placeholder="Auto-match recorded owner">
             </div>
             <div class="input-col btn-col">
               <button id="verify-run-btn" class="btn btn-primary btn-block">Run 33 Checks ➔</button>
@@ -791,13 +822,13 @@
 
             <div class="mcp-features-list">
               <div class="mf-item">
-                <strong>Stdio Transport:</strong> <code>node c:/Documents/Projects/LAND ACTION/mcp-server.js</code>
+                <strong>Stdio Transport:</strong> <code>node ./mcp-server.js</code>
               </div>
               <div class="mf-item">
-                <strong>HTTP POST:</strong> <code>http://localhost:3000/mcp</code> (Standard JSON-RPC 2.0)
+                <strong>HTTP POST:</strong> <code id="mcp-http-url">/mcp</code> (Standard JSON-RPC 2.0)
               </div>
               <div class="mf-item">
-                <strong>SSE Streaming:</strong> <code>http://localhost:3000/mcp/sse</code>
+                <strong>SSE Streaming:</strong> <code id="mcp-sse-url">/mcp/sse</code>
               </div>
             </div>
           </div>
@@ -828,7 +859,7 @@
               <li>Open your Chromium browser and go to <code>chrome://extensions</code></li>
               <li>Toggle the <strong>Developer mode</strong> switch in the top-right corner.</li>
               <li>Click <strong>Load unpacked</strong> button.</li>
-              <li>Select the folder: <code>c:\Documents\Projects\LAND ACTION\chrome-extension</code></li>
+              <li>Select the extracted <code>chrome-extension</code> folder from the LandAction repository.</li>
               <li>Open <a href="https://maps.google.com" target="_blank" class="text-brand">Google Maps</a> — the LandAction Cadastral HUD will automatically appear on your screen!</li>
             </ol>
           </div>
@@ -867,6 +898,8 @@
   </footer>
 
   <!-- Application Scripts -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+  <script src="/js/spatial-3d.js"></script>
   <script src="/js/onemap.js"></script>
   <script src="/js/minis.js"></script>
   <script src="/js/verifymyland.js"></script>

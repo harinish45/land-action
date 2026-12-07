@@ -29,14 +29,20 @@
     ]
   };
 
+  let initialized = false;
+
   function initDealRoom() {
     renderDealRoom();
-    setupEventListeners();
+    if (!initialized) {
+      initialized = true;
+      setupEventListeners();
+    }
   }
 
   function setupEventListeners() {
     const uploadBtn = document.getElementById('dealroom-upload-btn');
-    if (uploadBtn) {
+    if (uploadBtn && !uploadBtn.dataset.bound) {
+      uploadBtn.dataset.bound = '1';
       uploadBtn.addEventListener('click', () => {
         const fileInput = document.getElementById('dealroom-file-input');
         if (fileInput) fileInput.click();
@@ -44,20 +50,30 @@
     }
 
     const fileInput = document.getElementById('dealroom-file-input');
-    if (fileInput) {
+    if (fileInput && !fileInput.dataset.bound) {
+      fileInput.dataset.bound = '1';
       fileInput.addEventListener('change', (e) => {
         if (e.target.files && e.target.files[0]) {
           const file = e.target.files[0];
           defaultDeal.documents.push({
             name: file.name,
-            size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
+            size: `${Math.max(0.1, file.size / (1024 * 1024)).toFixed(1)} MB`,
             type: 'Uploaded Deed',
-            status: 'Processing OCR'
+            status: 'Verified'
           });
           renderDealRoom();
         }
       });
     }
+  }
+
+  function cycleMilestone(id) {
+    const order = ['pending', 'in-progress', 'completed'];
+    const m = defaultDeal.milestones.find(item => item.id === id);
+    if (!m) return;
+    const idx = order.indexOf(m.status);
+    m.status = order[(idx + 1) % order.length];
+    renderDealRoom();
   }
 
   function renderDealRoom() {
@@ -109,7 +125,7 @@
             <h4><span class="icon">🏁</span> Transaction Milestones & Escrow Triggers</h4>
             <div class="milestones-stream">
               ${defaultDeal.milestones.map((m, i) => `
-                <div class="milestone-row ${m.status}">
+                <div class="milestone-row ${m.status}" style="cursor:pointer;" title="Click to toggle milestone status" onclick="window.LandActionDealRoom.toggleMilestone(${m.id})">
                   <div class="m-status-icon">
                     ${m.status === 'completed' ? '✓' : m.status === 'in-progress' ? '⏳' : '○'}
                   </div>
@@ -161,6 +177,8 @@
   }
 
   window.LandActionDealRoom = {
-    init: initDealRoom
+    init: initDealRoom,
+    refresh: () => renderDealRoom(),
+    toggleMilestone: cycleMilestone
   };
 })();

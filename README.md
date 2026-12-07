@@ -5,15 +5,16 @@
 **Autonomous Cadastral Intelligence, Land Due Diligence & Title Verification Platform**
 
 [![CI](https://github.com/harinish45/land-action/actions/workflows/ci.yml/badge.svg)](https://github.com/harinish45/land-action/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-000000?logo=vercel&logoColor=white)](https://land-action-seven.vercel.app)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/Node.js-20+-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![MCP](https://img.shields.io/badge/MCP-Server%20Active-6B4FBB?logo=anthropic&logoColor=white)](https://spec.modelcontextprotocol.io)
 [![Districts](https://img.shields.io/badge/Tamil%20Nadu-38%2F38%20Districts-darkgreen)](public/data/tn_registers.json)
-[![Tests](https://img.shields.io/badge/Tests-41%20Passed-brightgreen)](test/smoke.mjs)
+[![Tests](https://img.shields.io/badge/Tests-47%20Passed-brightgreen)](test/smoke.mjs)
 
-> *100% Free · Zero Credit Paywalls · 9 Integrated Products · MCP Server Active · 33-Point Statutory Screening*
+> *100% Free · Zero Credit Paywalls · 9 Integrated Products · 3D Cadastral Parcel Grid · MCP Server Active · 33-Point Statutory Screening*
 
-[📋 Roadmap & TODO](TODO.md) · [📊 Teardown Spec](docs/landlens-teardown.md) · [🔌 OpenAPI Spec](public/openapi.json) · [🚀 Deploy on Render](render.yaml)
+[🌐 Live Deployment](https://land-action-seven.vercel.app) · [📋 Roadmap & TODO](TODO.md) · [📊 Teardown Spec](docs/landlens-teardown.md) · [🔌 OpenAPI Spec](public/openapi.json) · [🚀 Deploy on Render](render.yaml)
 
 </div>
 
@@ -206,7 +207,7 @@ node scripts/audit-dom.mjs  # verifies every getElementById target exists in ind
 | Platform | Configuration | Deployment Command | Status |
 |----------|---------------|-------------------|--------|
 | **Render** | `render.yaml` | Git push triggers auto-deploy | ✅ Ready |
-| **Vercel** | `vercel.json` | `vercel --prod` | ✅ Ready |
+| **Vercel** | `vercel.json` | `vercel --prod --scope harrys-projects-e0ae078b` | ✅ [Live](https://land-action-seven.vercel.app) |
 | **Docker** | `Dockerfile` | `docker build -t landaction .` | ✅ Ready |
 
 ---
